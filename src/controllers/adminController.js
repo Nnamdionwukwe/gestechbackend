@@ -366,13 +366,45 @@ exports.createProject = async (req, res) => {
 exports.updateProject = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+    const updates = { ...req.body };
+
+    const jsonCols = [
+      "results",
+      "technologies",
+      "features",
+      "gallery_images",
+      "meta_keywords",
+    ];
+    for (const c of jsonCols) {
+      if (
+        c in updates &&
+        updates[c] !== null &&
+        typeof updates[c] === "string"
+      ) {
+        try {
+          updates[c] = JSON.stringify(JSON.parse(updates[c]));
+        } catch {
+          updates[c] = JSON.stringify(
+            updates[c]
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+          );
+        }
+      } else if (c in updates && updates[c] !== null) {
+        updates[c] = JSON.stringify(updates[c]);
+      }
+    }
+
     const fields = Object.keys(updates);
+    if (!fields.length)
+      return res.status(400).json({ success: false, error: "No fields" });
+
     const values = [];
     const setClause = fields
-      .map((field, index) => {
-        values.push(updates[field]);
-        return `${field} = $${index + 1}`;
+      .map((f, i) => {
+        values.push(updates[f]);
+        return `${f} = $${i + 1}`;
       })
       .join(", ");
     values.push(id);
@@ -381,7 +413,7 @@ exports.updateProject = async (req, res) => {
       `UPDATE portfolio_projects SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length} RETURNING *`,
       values,
     );
-    if (project.rows.length === 0)
+    if (!project.rows.length)
       return res
         .status(404)
         .json({ success: false, error: "Project not found" });
@@ -393,11 +425,13 @@ exports.updateProject = async (req, res) => {
     });
   } catch (error) {
     console.error("Update project error:", error);
-    res.status(500).json({
-      success: false,
-      error: "Failed to update project",
-      details: error.message,
-    });
+    res
+      .status(500)
+      .json({
+        success: false,
+        error: "Failed to update project",
+        details: error.message,
+      });
   }
 };
 
