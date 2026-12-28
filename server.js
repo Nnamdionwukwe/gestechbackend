@@ -19,7 +19,7 @@ const allowedOrigins = [
   "http://localhost:5001",
   "https://gestechbackend-production.up.railway.app",
   "https://gestecom.vercel.app",
-  // add your new Coolify frontend URL here
+  "https://api.gestechcom.com",
 ];
 
 app.use(
