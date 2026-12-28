@@ -19,7 +19,8 @@ const allowedOrigins = [
   "http://localhost:5001",
   "https://gestechbackend-production.up.railway.app",
   "https://gestecom.vercel.app",
-  "https://api.gestechcom.com",
+  "https://gestechcom.com", // add this
+  "https://www.gestechcom.com", // add this
 ];
 
 app.use(
