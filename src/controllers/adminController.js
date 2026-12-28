@@ -266,6 +266,8 @@ exports.createProject = async (req, res) => {
       thumbnail,
       hero_image,
       gallery_images,
+      live_url,
+      project_url,
       demo_url,
       github_url,
       case_study_url,
@@ -283,14 +285,33 @@ exports.createProject = async (req, res) => {
         .status(400)
         .json({ success: false, error: "Title and slug are required" });
 
+    // Normalize JSONB fields so strings don't crash the insert
+    const toJson = (v, fallback = null) => {
+      if (v === undefined || v === null) return fallback;
+      if (typeof v === "string") {
+        try {
+          return JSON.stringify(JSON.parse(v));
+        } catch {
+          return JSON.stringify(
+            v
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+          );
+        }
+      }
+      return JSON.stringify(v);
+    };
+
     const project = await db.query(
-      `INSERT INTO portfolio_projects 
+      `INSERT INTO portfolio_projects
        (id, title, slug, category, service_name, client_name, client_logo,
         description, challenge, solution, results, technologies, features,
         team_size, duration, year, thumbnail, hero_image, gallery_images,
-        demo_url, github_url, case_study_url, testimonial_id, is_featured,
-        is_published, display_order, meta_title, meta_description, meta_keywords)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)
+        live_url, project_url, demo_url, github_url, case_study_url,
+        testimonial_id, is_featured, is_published, display_order,
+        meta_title, meta_description, meta_keywords)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31)
        RETURNING *`,
       [
         uuidv4(),
@@ -303,15 +324,17 @@ exports.createProject = async (req, res) => {
         description || null,
         challenge || null,
         solution || null,
-        results ? JSON.stringify(results) : null,
-        technologies ? JSON.stringify(technologies) : null,
-        features ? JSON.stringify(features) : null,
+        toJson(results, null),
+        toJson(technologies, null),
+        toJson(features, null),
         team_size || null,
         duration || null,
         year || new Date().getFullYear(),
         thumbnail || null,
         hero_image || null,
-        gallery_images ? JSON.stringify(gallery_images) : null,
+        toJson(gallery_images, null),
+        live_url || null,
+        project_url || null,
         demo_url || null,
         github_url || null,
         case_study_url || null,
@@ -321,7 +344,7 @@ exports.createProject = async (req, res) => {
         display_order || 0,
         meta_title || title,
         meta_description || null,
-        meta_keywords ? JSON.stringify(meta_keywords) : null,
+        toJson(meta_keywords, null),
       ],
     );
 
