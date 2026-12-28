@@ -32,24 +32,20 @@ exports.createService = async (req, res) => {
     } = req.body;
 
     if (!name || !slug || !category) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: "Name, slug, and category are required",
-        });
+      return res.status(400).json({
+        success: false,
+        error: "Name, slug, and category are required",
+      });
     }
 
     const existing = await db.query("SELECT id FROM services WHERE slug = $1", [
       slug,
     ]);
     if (existing.rows.length > 0) {
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: "A service with this slug already exists",
-        });
+      return res.status(400).json({
+        success: false,
+        error: "A service with this slug already exists",
+      });
     }
 
     const service = await db.query(
@@ -87,41 +83,81 @@ exports.createService = async (req, res) => {
       ],
     );
 
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: "Service created successfully",
-        service: service.rows[0],
-      });
+    res.status(201).json({
+      success: true,
+      message: "Service created successfully",
+      service: service.rows[0],
+    });
   } catch (error) {
     console.error("Create service error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to create service",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to create service",
+      details: error.message,
+    });
   }
 };
 
 exports.updateService = async (req, res) => {
   try {
     const { id } = req.params;
-    const updates = req.body;
+
+    // Whichever columns the admin UI may send
+    const allowed = new Set([
+      "name",
+      "slug",
+      "category",
+      "tagline",
+      "description",
+      "long_description",
+      "short_description",
+      "icon",
+      "image",
+      "thumbnail",
+      "hero_image",
+      "features",
+      "deliverables",
+      "technologies",
+      "process_steps",
+      "faqs",
+      "pricing_starts_at",
+      "pricing_model",
+      "pricing_type",
+      "starting_price",
+      "timeline",
+      "delivery_time",
+      "is_featured",
+      "is_active",
+      "display_order",
+      "meta_title",
+      "meta_description",
+      "meta_keywords",
+    ]);
+
+    const updates = {};
+    for (const key of Object.keys(req.body)) {
+      if (allowed.has(key)) updates[key] = req.body[key];
+    }
+
     const fields = Object.keys(updates);
+    if (fields.length === 0) {
+      return res
+        .status(400)
+        .json({ success: false, error: "No valid fields to update" });
+    }
+
     const values = [];
     const setClause = fields
-      .map((field, index) => {
+      .map((field, i) => {
         values.push(updates[field]);
-        return `${field} = $${index + 1}`;
+        return `${field} = $${i + 1}`;
       })
       .join(", ");
     values.push(id);
 
     const service = await db.query(
-      `UPDATE services SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length} RETURNING *`,
+      `UPDATE services SET ${setClause}, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $${values.length} RETURNING *`,
       values,
     );
     if (service.rows.length === 0)
@@ -136,13 +172,11 @@ exports.updateService = async (req, res) => {
     });
   } catch (error) {
     console.error("Update service error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to update service",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to update service",
+      details: error.message,
+    });
   }
 };
 
@@ -291,22 +325,18 @@ exports.createProject = async (req, res) => {
       ],
     );
 
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: "Project created successfully",
-        project: project.rows[0],
-      });
+    res.status(201).json({
+      success: true,
+      message: "Project created successfully",
+      project: project.rows[0],
+    });
   } catch (error) {
     console.error("Create project error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to create project",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to create project",
+      details: error.message,
+    });
   }
 };
 
@@ -340,13 +370,11 @@ exports.updateProject = async (req, res) => {
     });
   } catch (error) {
     console.error("Update project error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to update project",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to update project",
+      details: error.message,
+    });
   }
 };
 
@@ -437,12 +465,10 @@ exports.createTestimonial = async (req, res) => {
     } = req.body;
 
     if (!author_name || !content)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: "Author name and content are required",
-        });
+      return res.status(400).json({
+        success: false,
+        error: "Author name and content are required",
+      });
 
     const testimonial = await db.query(
       `INSERT INTO testimonials 
@@ -467,22 +493,18 @@ exports.createTestimonial = async (req, res) => {
       ],
     );
 
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: "Testimonial created successfully",
-        testimonial: testimonial.rows[0],
-      });
+    res.status(201).json({
+      success: true,
+      message: "Testimonial created successfully",
+      testimonial: testimonial.rows[0],
+    });
   } catch (error) {
     console.error("Create testimonial error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to create testimonial",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to create testimonial",
+      details: error.message,
+    });
   }
 };
 
@@ -516,13 +538,11 @@ exports.updateTestimonial = async (req, res) => {
     });
   } catch (error) {
     console.error("Update testimonial error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to update testimonial",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to update testimonial",
+      details: error.message,
+    });
   }
 };
 
@@ -652,22 +672,18 @@ exports.createTeamMember = async (req, res) => {
       ],
     );
 
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: "Team member created successfully",
-        member: member.rows[0],
-      });
+    res.status(201).json({
+      success: true,
+      message: "Team member created successfully",
+      member: member.rows[0],
+    });
   } catch (error) {
     console.error("Create team member error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to create team member",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to create team member",
+      details: error.message,
+    });
   }
 };
 
@@ -701,13 +717,11 @@ exports.updateTeamMember = async (req, res) => {
     });
   } catch (error) {
     console.error("Update team member error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to update team member",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to update team member",
+      details: error.message,
+    });
   }
 };
 
@@ -809,12 +823,10 @@ exports.createBlogPost = async (req, res) => {
     } = req.body;
 
     if (!title || !slug || !content)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          error: "Title, slug, and content are required",
-        });
+      return res.status(400).json({
+        success: false,
+        error: "Title, slug, and content are required",
+      });
 
     const post = await db.query(
       `INSERT INTO blog_posts 
@@ -842,22 +854,18 @@ exports.createBlogPost = async (req, res) => {
       ],
     );
 
-    res
-      .status(201)
-      .json({
-        success: true,
-        message: "Blog post created successfully",
-        post: post.rows[0],
-      });
+    res.status(201).json({
+      success: true,
+      message: "Blog post created successfully",
+      post: post.rows[0],
+    });
   } catch (error) {
     console.error("Create blog post error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to create blog post",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to create blog post",
+      details: error.message,
+    });
   }
 };
 
@@ -894,13 +902,11 @@ exports.updateBlogPost = async (req, res) => {
     });
   } catch (error) {
     console.error("Update blog post error:", error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        error: "Failed to update blog post",
-        details: error.message,
-      });
+    res.status(500).json({
+      success: false,
+      error: "Failed to update blog post",
+      details: error.message,
+    });
   }
 };
 
